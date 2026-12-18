@@ -66,11 +66,7 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
-          # Unset empty signing/notarization values: GitHub exports unset secrets as "", and electron-builder
-          # treats CSC_LINK="" as a configured certificate (it then fails with "app not a file").
-          for v in CSC_LINK CSC_KEY_PASSWORD CSC_NAME APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
-            if [ -z "${!v:-}" ]; then unset "$v"; fi
-          done
+          # build-mac.mjs removes empty signing/notarization variables before it starts electron-builder.
           ARCH_MODE="${{ inputs.archs || 'all' }}"
           EXTRA_FLAGS=""
           if [ ! -d "../base" ] || [ ! -d "./site" ]; then
@@ -95,6 +91,21 @@ jobs:
             fi
           done
 
+      - name: Upload macOS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openVaim-macOS-builds
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            app/dist/*.dmg
+            app/dist/*.dmg.sha256
+            app/dist/*mac*.zip
+            app/dist/*mac*.zip.sha256
+            app/dist/*.blockmap
+            app/dist/install-or-unquarantine-mac.command
+
+      # Runs after the upload so a launch problem still leaves the build artifacts available.
       - name: Smoke-test the packaged app
         run: |
           ARCH_MODE="${{ inputs.archs || 'all' }}"
@@ -126,20 +137,6 @@ jobs:
           if ! grep -qi 'openVaim\|/aim' /tmp/openvaim-smoke.html; then echo "Unexpected page from /aim:"; head -c 400 /tmp/openvaim-smoke.html; exit 1; fi
           echo "Packaged app started and served /aim ($(wc -c < /tmp/openvaim-smoke.html | tr -d ' ') bytes)."
 
-      - name: Upload macOS build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: openVaim-macOS-builds
-          if-no-files-found: error
-          retention-days: 14
-          path: |
-            app/dist/*.dmg
-            app/dist/*.dmg.sha256
-            app/dist/*mac*.zip
-            app/dist/*mac*.zip.sha256
-            app/dist/*.blockmap
-            app/dist/install-or-unquarantine-mac.command
-
       - name: Attach macOS assets to GitHub Release (tagged pushes)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -154,16 +151,21 @@ jobs:
             exit 1
           fi
           # GitHub release assets must stay under 2 GiB, and the in-app updater rejects larger files.
-          OVERSIZED=0
+          # Attach the smaller files (ZIP, checksums, helper) and warn about any file that is too large.
+          UPLOAD=()
           for f in "${ASSETS[@]}"; do
             size=$(wc -c < "$f" | tr -d ' ')
             if [ "$size" -ge 2147483648 ]; then
               echo "::warning::$f is ${size} bytes (2 GiB or more) and cannot be attached to a GitHub Release; download it from this workflow run's artifacts."
-              OVERSIZED=1
+            else
+              UPLOAD+=("$f")
             fi
           done
-          if [ "$OVERSIZED" = 1 ]; then exit 0; fi
+          if [ ${#UPLOAD[@]} -eq 0 ]; then
+            echo "::error::No macOS release assets are under 2 GiB."
+            exit 1
+          fi
           if ! gh api "repos/$GH_REPO/releases/tags/$TAG_NAME" >/dev/null 2>&1; then
             gh release create "$TAG_NAME" --title "openVaim ${TAG_NAME#v}" --notes "openVaim ${TAG_NAME} macOS build." --verify-tag
           fi
-          gh release upload "$TAG_NAME" "${ASSETS[@]}" --clobber
+          gh release upload "$TAG_NAME" "${UPLOAD[@]}" --clobber

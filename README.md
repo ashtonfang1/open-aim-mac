@@ -91,7 +91,8 @@ Build a macOS app:
 ```bash
 cd app
 npm run build:mac              # this Mac's chip (arm64 or x64)
-npm run build:mac:universal    # Apple Silicon and Intel in one app
+npm run build:mac:all          # Apple Silicon and Intel, one app per chip
+npm run build:mac:universal    # one app for both chips (needs more time and disk space)
 ```
 
 The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab and download the artifact from the run page. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details.

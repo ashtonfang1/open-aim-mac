@@ -198,11 +198,10 @@ export function mergeElectronBuilderMacConfig(existingBuild = {}, options = {}) 
     entitlements: 'build/macos/entitlements.mac.plist',
     entitlementsInherit: 'build/macos/entitlements.mac.inherit.plist',
     artifactName: '${productName}-${version}-mac-${arch}.${ext}',
-    target: [
-      { target: 'dmg', arch: ['arm64', 'x64'] },
-      { target: 'zip', arch: ['arm64', 'x64'] }
-    ],
     ...existingMac,
+    // No per-target arch arrays here: the build flags (--arm64, --x64, --universal, --all) choose the
+    // architectures. Arch arrays on the targets made electron-builder build both arches for every flag.
+    target: ['dmg', 'zip'],
     extendInfo: {
       NSHighResolutionCapable: true,
       NSSupportsAutomaticGraphicsSwitching: true,

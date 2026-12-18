@@ -41,6 +41,9 @@ npm run build:mac
 
 # Package both Apple Silicon (arm64) and Intel (x64) .dmg + .zip:
 npm run build:mac:all
+
+# Package one universal .dmg + .zip that runs on Apple Silicon and Intel:
+npm run build:mac:universal
 ```
 
 If building in a clean CI fork without game assets populated in `base/` and `app/site/` yet (see `docs/game-files.md`), pass `--ci-smoke`:

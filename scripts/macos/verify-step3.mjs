@@ -172,6 +172,7 @@ function testBuilderConfigMergerAndPackageJson() {
   assert.deepEqual(merged.nsis, existing.nsis, 'Must preserve upstream NSIS config untouched');
   assert.equal(merged.mac.icon, 'build/macos/icon.png', 'Must upgrade broken .ico mac icon to 1024px PNG');
   assert.equal(merged.mac.hardenedRuntime, true);
+  assert.deepEqual(merged.mac.target, ['dmg', 'zip'], 'mac targets must not pin arch arrays; arch flags choose architectures');
   assert.equal(merged.mac.extendInfo.NSAppTransportSecurity.NSAllowsLocalNetworking, true);
   assert.ok(merged.asarUnpack.includes('platform/**'));
   assert.equal(merged.dmg.sign, false);
@@ -189,6 +190,7 @@ function testBuilderConfigMergerAndPackageJson() {
     const macSite = (b.mac?.extraResources || []).find((e) => e && e.from === 'site' && e.to === 'site');
     assert.ok(macSite && macSite.filter.includes('**/*') && !macSite.filter.some((p) => /aim-maps|aim-viewmodel/.test(p)), 'macOS must bundle the full site folder');
     assert.ok(Array.isArray(b.mac?.files) && b.mac.files.includes('!content-list.json'), 'macOS must exclude content-list.json');
+    assert.deepEqual(b.mac?.target, ['dmg', 'zip'], 'app/package.json mac.target must be ["dmg", "zip"] so --arm64/--x64/--universal select architectures');
     const preloadText = fs.readFileSync(path.join(REPO_ROOT, 'app', 'preload.js'), 'utf8');
     assert.ok(preloadText.includes("process.platform === \"win32\" ? { native: {"), 'preload native bridge must be Windows-only');
     const mainText = fs.readFileSync(path.join(REPO_ROOT, 'app', 'main.js'), 'utf8');
