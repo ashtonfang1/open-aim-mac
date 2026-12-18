@@ -195,7 +195,7 @@ with their own sounds, finishers and knife inspects.
 
 ## Run from source
 
-Need [Node.js](https://nodejs.org) 20+ and the game files in `base/` and `app/site/`
+Need [Node.js](https://nodejs.org) 22+ and the game files in `base/` and `app/site/`
 (see [docs/game-files.md](docs/game-files.md)).
 
 ```bash

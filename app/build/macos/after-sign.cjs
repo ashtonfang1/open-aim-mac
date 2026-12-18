@@ -222,6 +222,15 @@ async function afterSignHook(context) {
 
   const hasDeveloperCert = Boolean(process.env.CSC_LINK || process.env.CSC_NAME);
   if (!hasDeveloperCert) {
+    // build-mac.mjs passes `mac.identity: "-"` for unsigned builds, so electron-builder / osx-sign has
+    // already signed every nested binary with the entitlements. Do not strip that with a second pass.
+    const configuredIdentity =
+      (context.packager && context.packager.platformSpecificBuildOptions && context.packager.platformSpecificBuildOptions.identity) ||
+      (context.packager && context.packager.config && context.packager.config.mac && context.packager.config.mac.identity);
+    if (configuredIdentity === '-') {
+      console.log('[openVaim macOS afterSign] electron-builder already applied the ad-hoc signature (mac.identity="-"); skipping duplicate pass.');
+      return;
+    }
     if (process.platform === 'darwin') {
       console.log(`[openVaim macOS afterSign] Applying inside-out ad-hoc signature & V8 entitlements to ${path.basename(appBundlePath)}...`);
       runAdHocSign(appBundlePath);

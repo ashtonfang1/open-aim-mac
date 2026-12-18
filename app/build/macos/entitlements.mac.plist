@@ -9,6 +9,9 @@
   <true/>
   <key>com.apple.security.cs.allow-dyld-environment-variables</key>
   <true/>
+  <!-- Needed for ad-hoc signed local builds under Hardened Runtime: Electron Framework is not signed by the same team -->
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
 
   <!-- Required for openVaim loopback server (127.0.0.1:8000) and Workshop / GitHub Release checks -->
   <key>com.apple.security.network.client</key>

@@ -10,8 +10,9 @@
  *  2. Checks required game asset folders (`../base` and `app/site`) per `docs/game-files.md`
  *     (supports `--ci-smoke` / `--allow-missing-game-files` for clean CI packaging tests).
  *  3. Generates/verifies `app/build/macos/icon.icns` (on macOS) and `1024x1024` `icon.png`.
- *  4. Configures `CSC_IDENTITY_AUTO_DISCOVERY=false` automatically when no Apple Developer
- *     certificate (`CSC_LINK` / `CSC_NAME`) is set, avoiding Keychain hangs/failures.
+ *  4. Uses ad-hoc signing (`mac.identity: "-"`) automatically when no Apple Developer
+ *     certificate (`CSC_LINK` / `CSC_NAME`) is set, avoiding Keychain hangs/failures and
+ *     giving Apple Silicon a valid signature.
  *  5. Invokes `electron-builder --mac` for the requested targets/architectures.
  *  6. Writes `.sha256` checksum files alongside `.dmg` / `.zip` outputs in `app/dist/`
  *     and copies `install-or-unquarantine-mac.command` for end users.
@@ -234,9 +235,20 @@ async function main() {
     }
 
     const env = { ...process.env };
-    if (!env.CSC_LINK && !env.CSC_NAME && env.CSC_IDENTITY_AUTO_DISCOVERY === undefined) {
-      env.CSC_IDENTITY_AUTO_DISCOVERY = 'false';
-      log('No CSC_LINK/CSC_NAME detected -> setting CSC_IDENTITY_AUTO_DISCOVERY=false (after-sign.cjs will apply Apple Silicon ad-hoc signature + V8 entitlements).');
+    // Empty env vars (GitHub Actions exports an empty string for unset secrets) must be removed:
+    // electron-builder treats CSC_LINK="" as a configured certificate and fails with "app not a file".
+    for (const key of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'CSC_NAME', 'CSC_IDENTITY_AUTO_DISCOVERY', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID', 'APPLE_API_KEY', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER']) {
+      if (env[key] !== undefined && String(env[key]).trim() === '') delete env[key];
+    }
+    if (!env.CSC_LINK && !env.CSC_NAME) {
+      if (env.CSC_IDENTITY_AUTO_DISCOVERY === undefined) env.CSC_IDENTITY_AUTO_DISCOVERY = 'false';
+      // electron-builder skips the `afterSign` hook when no signing happened, so unsigned builds must be signed
+      // ad-hoc by electron-builder itself (`mac.identity: "-"`). That signs every nested binary inside-out
+      // with the V8 entitlements, which Apple Silicon needs before the app can open.
+      if (!rawArgs.some((a) => a.startsWith('-c.mac.identity=') || a.startsWith('--config.mac.identity='))) {
+        builderArgs.push('-c.mac.identity=-');
+        log('No CSC_LINK/CSC_NAME detected -> using ad-hoc signing (mac.identity="-") with entitlements.');
+      }
     }
 
     log(`Executing: ${cmd} ${builderArgs.join(' ')}`);

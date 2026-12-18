@@ -33,3 +33,6 @@ Desktop.ini
 /downloads/
 /.macos-port-backups/
 /app/build/macos/icon.icns
+
+# Dev profile data created by npm start
+/test-data/
