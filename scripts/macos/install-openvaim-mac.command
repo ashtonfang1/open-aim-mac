@@ -113,7 +113,7 @@ SRC_DIR="$WORK_DIR/src/${REPO_NAME}-main"
 
 say "Installing build tools"
 cd "$SRC_DIR/app"
-npm ci --no-audit --no-fund --loglevel=error \
+npm ci --include=dev --no-audit --no-fund --loglevel=error \
   || die "Could not install the build tools. Check your internet connection and run the command again."
 
 say "Building openVaim.app (this is the slow part)"
@@ -134,27 +134,51 @@ if ! codesign --verify --deep --strict "$STAGED_APP" >/dev/null 2>&1; then
 fi
 
 # Free the build files before copying the app, so the disk has room for both copies.
+cd "$WORK_DIR"
 rm -rf "$WORK_DIR/src"
+
+pkill -x openVaim >/dev/null 2>&1 || true
+sleep 1
+
+install_app() {
+  rm -rf "$1" 2>/dev/null || return 1
+  ditto "$STAGED_APP" "$1" || return 1
+  xattr -dr com.apple.quarantine "$1" >/dev/null 2>&1 || true
+  codesign --verify --deep --strict "$1" >/dev/null 2>&1
+}
 
 if [ -w /Applications ]; then
   APPS_DIR="/Applications"
 else
   APPS_DIR="$HOME/Applications"
-  mkdir -p "$APPS_DIR"
+  mkdir -p "$APPS_DIR" || die "Could not create the folder $APPS_DIR."
 fi
 DEST_APP="$APPS_DIR/openVaim.app"
-pkill -x openVaim >/dev/null 2>&1 || true
-sleep 1
-rm -rf "$DEST_APP"
-ditto "$STAGED_APP" "$DEST_APP"
-xattr -dr com.apple.quarantine "$DEST_APP" >/dev/null 2>&1 || true
-
-if ! codesign --verify --deep --strict "$DEST_APP" >/dev/null 2>&1; then
-  die "openVaim.app was copied but did not pass the app check."
+if ! install_app "$DEST_APP"; then
+  APPS_DIR="$HOME/Applications"
+  mkdir -p "$APPS_DIR" || die "Could not create the folder $APPS_DIR."
+  DEST_APP="$APPS_DIR/openVaim.app"
+  install_app "$DEST_APP" \
+    || die "Could not copy openVaim.app to the Applications folder. Check disk space and folder permissions, then run the command again."
 fi
 
 say "Opening openVaim"
 open "$DEST_APP"
 
-say "openVaim is installed at: $DEST_APP"
-echo "It is opening now. Look for the openVaim icon in your Dock."
+LAUNCHED=0
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  if pgrep -x openVaim >/dev/null 2>&1; then
+    LAUNCHED=1
+    break
+  fi
+  sleep 1
+done
+
+if [ "$LAUNCHED" = "1" ]; then
+  say "openVaim is installed at: $DEST_APP"
+  echo "Look for the openVaim icon in your Dock."
+else
+  printf '\nopenVaim is installed at: %s\n' "$DEST_APP" >&2
+  printf 'But the app did not start. Open it from that folder and check for a message.\n' >&2
+  exit 1
+fi

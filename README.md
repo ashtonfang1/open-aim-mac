@@ -75,7 +75,7 @@ Windows 10/11, any GPU with WebGL 2. Updates only pull what changed, your stuff 
 
 This fork adds a macOS port for Apple Silicon and Intel. It runs from source and builds `.dmg` and `.zip` bundles.
 
-The fastest way to install it: paste this command in Terminal on your Mac. It builds `openVaim.app` for your Mac, copies it to `/Applications`, and opens it. The icon then shows in the Dock. It needs an internet connection and about 8 GB of free disk space.
+The fastest way to install it: paste this command in Terminal on your Mac. It builds `openVaim.app` for your Mac, copies it to `/Applications`, and opens it. The icon then shows in the Dock. You do not need Node.js or Git for this command. It needs an internet connection and about 8 GB of free disk space.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ashtonfang1/open-aim-mac/main/scripts/macos/install-openvaim-mac.command | bash
