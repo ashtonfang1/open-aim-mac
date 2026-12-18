@@ -7,6 +7,10 @@ on:
         description: 'Architectures to package (all, arm64, x64, universal)'
         required: false
         default: 'all'
+      runner:
+        description: 'macOS runner label (macos-15 = Apple Silicon, macos-15-intel = Intel)'
+        required: false
+        default: 'macos-15'
   push:
     tags:
       - 'v*'
@@ -22,7 +26,7 @@ permissions:
 jobs:
   build-macos:
     name: Package macOS (arm64 & x64)
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
 
     steps:
@@ -90,6 +94,37 @@ jobs:
               codesign -d --entitlements :- "$app_bundle" || true
             fi
           done
+
+      - name: Smoke-test the packaged app
+        run: |
+          ARCH_MODE="${{ inputs.archs || 'all' }}"
+          RUNNER_ARCH="${{ runner.arch }}"
+          case "$ARCH_MODE" in
+            universal) DIR=mac-universal ;;
+            arm64) DIR=mac-arm64 ;;
+            x64) DIR=mac-x64 ;;
+            *) if [ "$RUNNER_ARCH" = "ARM64" ]; then DIR=mac-arm64; else DIR=mac-x64; fi ;;
+          esac
+          case "$DIR:$RUNNER_ARCH" in
+            mac-arm64:ARM64|mac-x64:X64|mac-universal:*) ;;
+            *) echo "Skipping launch smoke test: $DIR app on a $RUNNER_ARCH runner."; exit 0 ;;
+          esac
+          APP_BIN="app/dist/$DIR/openVaim.app/Contents/MacOS/openVaim"
+          if [ ! -x "$APP_BIN" ]; then echo "App binary not found: $APP_BIN"; ls -la app/dist/; exit 1; fi
+          echo "Launching $APP_BIN"
+          "$APP_BIN" --port=8123 > /tmp/openvaim-smoke.log 2>&1 &
+          APP_PID=$!
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8123/aim -o /tmp/openvaim-smoke.html; then READY=1; break; fi
+            if ! kill -0 "$APP_PID" 2>/dev/null; then echo "App exited before serving /aim."; break; fi
+            sleep 1
+          done
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
+          if [ "$READY" != 1 ]; then echo "=== smoke log ==="; cat /tmp/openvaim-smoke.log || true; exit 1; fi
+          if ! grep -qi 'openVaim\|/aim' /tmp/openvaim-smoke.html; then echo "Unexpected page from /aim:"; head -c 400 /tmp/openvaim-smoke.html; exit 1; fi
+          echo "Packaged app started and served /aim ($(wc -c < /tmp/openvaim-smoke.html | tr -d ' ') bytes)."
 
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v4
