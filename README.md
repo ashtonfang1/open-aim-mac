@@ -1,10 +1,11 @@
 <p align="center">
-  <img src="app/build/icon.png" alt="openVaim logo" width="128">
+  <img src="app/build/icon.png" alt="OpenVaim for Mac logo" width="128">
 </p>
 
-<h1 align="center">openVaim</h1>
+<h1 align="center">OpenVaim for Mac</h1>
 
 <p align="center">
+  The macOS fork of openVaim, for Apple Silicon and Intel Macs.<br>
   Warm up on the maps you actually queue. Bots that peek, flash and trade you. Free.<br>
   Inspired by <a href="https://aimpro.world">AimPro</a>.
 </p>
@@ -22,18 +23,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/unkwsr/open-aim/releases/latest"><img src="https://img.shields.io/github/v/release/unkwsr/open-aim?label=version&color=e8333a" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/chip-Apple%20Silicon%20%7C%20Intel-555555" alt="Apple Silicon and Intel">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-44cc11" alt="MIT license"></a>
-  <a href="https://github.com/unkwsr/open-aim/releases"><img src="https://img.shields.io/github/downloads/unkwsr/open-aim/total?label=downloads&color=44cc11" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/platform-macOS-black?logo=apple&logoColor=white" alt="macOS">
+  <a href="https://github.com/unkwsr/open-aim"><img src="https://img.shields.io/badge/upstream-unkwsr%2Fopen--aim-24292f?logo=github&logoColor=white" alt="Upstream openVaim"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/unkwsr/open-aim/releases/latest/download/openVaim-Setup.exe"><b>Download for Windows</b></a>
+  <a href="#install-on-mac"><b>Install on Mac</b></a>
   &nbsp;•&nbsp;
   <a href="#creator">Make a scenario</a>
   &nbsp;•&nbsp;
-  <a href="https://github.com/unkwsr/open-aim/releases/latest">What's new</a>
+  <a href="https://github.com/unkwsr/open-aim">Upstream openVaim</a>
   &nbsp;•&nbsp;
   <a href="#run-from-source">Run from source</a>
 </p>
@@ -52,8 +53,7 @@
 
 ## Contents
 
-- [Download](#download)
-- [macOS](#macos)
+- [Install on Mac](#install-on-mac)
 - [What's new in 1.5](#whats-new-in-15)
 - [Scenarios](#scenarios)
 - [Lobby and playlists](#lobby-and-playlists)
@@ -64,18 +64,11 @@
 - [Run from source](#run-from-source)
 - [About](#about)
 
-## Download
+## Install on Mac
 
-Grab **[openVaim-Setup.exe](https://github.com/unkwsr/open-aim/releases/latest/download/openVaim-Setup.exe)**, install, import your VALORANT settings and you're in.
-Same sens, same crosshair, same binds.
+OpenVaim for Mac is the macOS fork of [openVaim](https://github.com/unkwsr/open-aim). It runs on Apple Silicon and Intel Macs. Import your VALORANT settings and you're in. Same sens, same crosshair, same binds.
 
-Windows 10/11, any GPU with WebGL 2. Updates only pull what changed, your stuff stays.
-
-## macOS
-
-This fork adds a macOS port for Apple Silicon and Intel. It runs from source and builds `.dmg` and `.zip` bundles.
-
-The fastest way to install it: paste this command in Terminal on your Mac. It builds `openVaim.app` for your Mac, copies it to `/Applications`, and opens it. The icon then shows in the Dock. You do not need Node.js or Git for this command. It needs an internet connection and about 8 GB of free disk space.
+Paste this command in Terminal on your Mac. It downloads openVaim, builds `openVaim.app` for your Mac, copies it to `/Applications`, and opens it. The icon then shows in the Dock. You do not need Node.js or Git for this command. It needs an internet connection and about 8 GB of free disk space.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ashtonfang1/open-aim-mac/main/scripts/macos/install-openvaim-mac.command | bash
@@ -92,7 +85,7 @@ npm start
 
 `npm start` opens the game in a window. From source, player data stays in `test-data/`. The installed app keeps data in `~/Library/Application Support/AimTrainer` and backups in `~/Library/Application Support/AimTrainer-Backups`.
 
-Build a macOS app:
+### Build a macOS app
 
 ```bash
 cd app
@@ -203,7 +196,7 @@ with their own sounds, finishers and knife inspects.
 - **FPS:** match your monitor, uncapped or your own cap
 - **Languages:** English, 한국어, 日本語, 中文
 - **After the round:** hit rate, a per-shot error graph and a replay of the whole round
-- Everything's saved on your PC. Internet only needed for the Workshop.
+- Everything's saved on your Mac. Internet only needed for the Workshop.
 
 ## Run from source
 
@@ -217,14 +210,14 @@ npm install
 npm start
 ```
 
-`npm run build` makes the installer. More in [docs/architecture.md](docs/architecture.md)
+`npm run build:mac` makes a macOS app. More in [docs/architecture.md](docs/architecture.md)
 and [docs/scenario-format.md](docs/scenario-format.md).
 
 Port 8000 taken? Start it with `--port=8001`.
 
 ## About
 
-openVaim is a free, non-profit project made for the VALORANT community. Its only goal is to make
+OpenVaim for Mac is a community fork of [openVaim](https://github.com/unkwsr/open-aim). openVaim is a free, non-profit project made for the VALORANT community. Its only goal is to make
 VALORANT more fun for players who struggle with their aim, so they can get better at their own pace.
 
 If you want to help, you can support openVaim on <a href="https://ko-fi.com/openvaim">Ko-fi</a>. Donations go to the Workshop server and development.
