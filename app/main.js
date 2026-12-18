@@ -1,3 +1,10 @@
+/* [open-aim-macos-step1] */
+const __macCore = require('./platform/index.cjs');
+__macCore.initMacOSCoreRuntime();
+/* [open-aim-macos-step2] */
+require('./platform/step2-index.cjs').initMacOSInputAndDisplay();
+require('./platform/macos-packaged-runtime.cjs').initMacOSPackagedRuntime();
+/* [open-aim-macos-step3] */
 // flyable-option-removed-v1
 // Desktop wrapper for the offline open-aim game.
 // Serves the site folder on 127.0.0.1:8000 exactly like aim_offline.py and
@@ -1268,13 +1275,16 @@ function createWindow(url) {
   // fullscreen-start-v1 (16 Dec 2026): made fullscreen from the start for Display mode 0/1. It used to open
   // maximized and switch to fullscreen right after showing, and that resize held up the loading screen.
   const startFull = displayMode() !== 2;
+  const macFullscreen = process.platform === "darwin";
   const win = new BrowserWindow({
     show: false,
-    fullscreen: startFull,
+    // macOS enters Esc-safe simpleFullScreen through the wrapper installed on browser-window-created.
+    fullscreen: macFullscreen ? false : startFull,
     backgroundColor: "#0f1923",
     icon: path.join(__dirname, "build", "icon.ico"),
     webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, "preload.js") },
   });
+  if (macFullscreen && startFull) win.setFullScreen(true);
   if (!startFull) win.maximize();
   // Game pages: show the window once the theme and startup screen are in, so the
   // half-loaded lobby never flashes first. The fallback keeps it from staying hidden.
@@ -1318,7 +1328,7 @@ function createWindow(url) {
   });
 
   win.webContents.on("before-input-event", (event, input) => {
-    if (input.type !== "keyDown") return;
+    if (input.type !== "keyDown" || event.defaultPrevented) return;
     if (input.key === "F11") {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();

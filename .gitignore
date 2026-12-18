@@ -28,3 +28,8 @@ Desktop.ini
 /app/content-list.json
 /app/dist*/
 /app/build/vc-runtime/
+
+# macOS port: local build downloads, generated icon and port backups
+/downloads/
+/.macos-port-backups/
+/app/build/macos/icon.icns

@@ -1,0 +1,129 @@
+name: Build openVaim macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      archs:
+        description: 'Architectures to package (all, arm64, x64, universal)'
+        required: false
+        default: 'all'
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'scripts/macos/**'
+      - '.github/workflows/build-macos.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Package macOS (arm64 & x64)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository (with Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        working-directory: app
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run full macOS 3-step verification suite
+        run: node scripts/macos/verify-all-macos.mjs
+
+      - name: Build macOS DMG & ZIP bundles
+        working-directory: app
+        env:
+          CSC_LINK: ${{ secrets.MACOS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MACOS_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          ARCH_MODE="${{ inputs.archs || 'all' }}"
+          EXTRA_FLAGS=""
+          if [ ! -d "../base" ] || [ ! -d "./site" ]; then
+            echo "::warning::base/ or app/site/ missing in checkout; enabling --ci-smoke mode."
+            EXTRA_FLAGS="--ci-smoke"
+          fi
+          case "$ARCH_MODE" in
+            arm64) node scripts/build-mac.mjs --arm64 $EXTRA_FLAGS ;;
+            x64) node scripts/build-mac.mjs --x64 $EXTRA_FLAGS ;;
+            universal) node scripts/build-mac.mjs --universal $EXTRA_FLAGS ;;
+            *) node scripts/build-mac.mjs --all $EXTRA_FLAGS ;;
+          esac
+
+      - name: Verify generated macOS artifacts
+        run: |
+          ls -lh app/dist/
+          for app_bundle in app/dist/mac*/openVaim.app app/dist/mac*/*.app; do
+            if [ -d "$app_bundle" ]; then
+              echo "Verifying Mach-O signature & entitlements on $app_bundle"
+              codesign --verify --deep --strict --verbose=2 "$app_bundle"
+              codesign -d --entitlements :- "$app_bundle" || true
+            fi
+          done
+
+      - name: Upload macOS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openVaim-macOS-builds
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            app/dist/*.dmg
+            app/dist/*.dmg.sha256
+            app/dist/*mac*.zip
+            app/dist/*mac*.zip.sha256
+            app/dist/*.blockmap
+            app/dist/install-or-unquarantine-mac.command
+
+      - name: Attach macOS assets to GitHub Release (tagged pushes)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG_NAME="${GITHUB_REF#refs/tags/}"
+          shopt -s nullglob
+          ASSETS=(app/dist/*.dmg app/dist/*.dmg.sha256 app/dist/*mac*.zip app/dist/*mac*.zip.sha256 app/dist/install-or-unquarantine-mac.command)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::error::No macOS build assets found to attach."
+            exit 1
+          fi
+          # GitHub release assets must stay under 2 GiB, and the in-app updater rejects larger files.
+          OVERSIZED=0
+          for f in "${ASSETS[@]}"; do
+            size=$(wc -c < "$f" | tr -d ' ')
+            if [ "$size" -ge 2147483648 ]; then
+              echo "::warning::$f is ${size} bytes (2 GiB or more) and cannot be attached to a GitHub Release; download it from this workflow run's artifacts."
+              OVERSIZED=1
+            fi
+          done
+          if [ "$OVERSIZED" = 1 ]; then exit 0; fi
+          if ! gh api "repos/$GH_REPO/releases/tags/$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --title "openVaim ${TAG_NAME#v}" --notes "openVaim ${TAG_NAME} macOS build." --verify-tag
+          fi
+          gh release upload "$TAG_NAME" "${ASSETS[@]}" --clobber

@@ -1,3 +1,4 @@
+/* [open-aim-macos-step2] */
 // The Studio's 3D view: the same drill as the 2D map, seen in 3D with an orbit camera.
 // It only draws and answers "what is under the mouse"; editing stays in studio.js, which
 // passes in everything it needs (drill, selection, helpers) and handles the results.
@@ -22,7 +23,7 @@ export function createView3D(container, { redraw = () => {} } = {}) {
   status.className = "view3d-status";
   status.hidden = true;
   container.prepend(canvas, labels, status); // under the buttons and hints over the map
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance',  canvas, antialias: true });
   renderer.setClearColor(0x07090c);
   const scene = new THREE.Scene();
   const editorFog = new THREE.Fog(0x07090c, 80, 220);

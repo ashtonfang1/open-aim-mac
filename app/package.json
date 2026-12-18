@@ -12,7 +12,14 @@
     "prebuild": "node ../scripts/build-scenarios.mjs && node ../scripts/content-list.mjs && node ../scripts/copy-vc-runtime.mjs",
     "build": "electron-builder --win portable nsis",
     "check": "node ../scripts/build-scenarios.mjs --check",
-    "test": "npm run check && node --test \"../scripts/test-*.cjs\""
+    "test": "npm run check && node --test \"../scripts/test-*.cjs\"",
+    "build:mac": "node scripts/build-mac.mjs",
+    "build:mac:arm64": "node scripts/build-mac.mjs --arm64",
+    "build:mac:x64": "node scripts/build-mac.mjs --x64",
+    "build:mac:all": "node scripts/build-mac.mjs --all",
+    "build:mac:universal": "node scripts/build-mac.mjs --universal",
+    "build:mac:dir": "node scripts/build-mac.mjs --dir",
+    "verify:mac": "node ../scripts/macos/verify-all-macos.mjs"
   },
   "build": {
     "appId": "local.aimtrainer.offline",
@@ -33,6 +40,7 @@
       "i18n/**/*",
       "package.json",
       "studio/**/*",
+      "platform/**/*",
       "build/icon.ico",
       "!worker-trace-main.cjs",
       "!*.bak*",
@@ -48,32 +56,6 @@
       {
         "from": "../site_meta.json",
         "to": "site_meta.json"
-      },
-      {
-        "from": "site",
-        "to": "site",
-        "filter": [
-          "**/*",
-          "!**/source.json",
-          "!aim-maps/**",
-          "!aim-viewmodel/**"
-        ]
-      },
-      {
-        "from": "../../native-push/build/release/apps/client",
-        "to": "native",
-        "filter": [
-          "aimval-engine.exe",
-          "*.dll",
-          "data/**/*"
-        ]
-      },
-      {
-        "from": "build/vc-runtime",
-        "to": "native",
-        "filter": [
-          "*.dll"
-        ]
       }
     ],
     "win": {
@@ -81,7 +63,35 @@
         "portable",
         "nsis"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "site",
+          "to": "site",
+          "filter": [
+            "**/*",
+            "!**/source.json",
+            "!aim-maps/**",
+            "!aim-viewmodel/**"
+          ]
+        },
+        {
+          "from": "../../native-push/build/release/apps/client",
+          "to": "native",
+          "filter": [
+            "aimval-engine.exe",
+            "*.dll",
+            "data/**/*"
+          ]
+        },
+        {
+          "from": "build/vc-runtime",
+          "to": "native",
+          "filter": [
+            "*.dll"
+          ]
+        }
+      ]
     },
     "portable": {
       "artifactName": "openVaim.exe"
@@ -96,6 +106,77 @@
       "createStartMenuShortcut": true,
       "shortcutName": "openVaim",
       "deleteAppDataOnUninstall": false
+    },
+    "asarUnpack": [
+      "platform/**"
+    ],
+    "afterSign": "build/macos/after-sign.cjs",
+    "mac": {
+      "category": "public.app-category.games",
+      "icon": "build/macos/icon.png",
+      "darkModeSupport": true,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/macos/entitlements.mac.plist",
+      "entitlementsInherit": "build/macos/entitlements.mac.inherit.plist",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "files": [
+        "!content-list.json"
+      ],
+      "extraResources": [
+        {
+          "from": "site",
+          "to": "site",
+          "filter": [
+            "**/*",
+            "!**/source.json"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSHighResolutionCapable": true,
+        "NSSupportsAutomaticGraphicsSwitching": true,
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSAllowsArbitraryLoadsInWebContent": true
+        }
+      }
+    },
+    "dmg": {
+      "sign": false,
+      "writeUpdateInfo": false,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 180
+        },
+        {
+          "x": 400,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "devDependencies": {

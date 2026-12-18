@@ -2,6 +2,7 @@
   const api = window.__aimDesktop?.updates;
   if (!api || window.__aimReleaseUpdates) return;
   let state = null, panel = null, toast = null, dismissed = false;
+  const isMac = /Mac|Darwin/i.test(navigator.platform || navigator.userAgent || "");
   const button = (text, action) => {
     const el = document.createElement("button"); el.type = "button"; el.textContent = text; el.onclick = action; return el;
   };
@@ -67,7 +68,9 @@
     panel.querySelector("[data-version]").textContent = `Installed version: ${state.currentVersion}${state.release ? ` · Available: ${state.release.version}` : ""}`;
     panel.querySelector("[data-description]").textContent = state.supported
       ? "Updates come from published releases on the official open-aim GitHub repository. Installing closes the app and opens the new version."
-      : "Portable and development builds can check for updates here. Download their replacement from the official releases page. In-app installation is available in the installed Windows app.";
+      : isMac
+        ? "Check for updates here. Use View GitHub releases to download the latest macOS build. In-app installation is not available on macOS yet."
+        : "Portable and development builds can check for updates here. Download their replacement from the official releases page. In-app installation is available in the installed Windows app.";
     const notes = panel.querySelector("[data-notes]");
     const body = state.release && state.release.notes;
     notes.hidden = !body;
@@ -116,7 +119,12 @@
     // update-prompt-v1: asked on every launch. "Update now" starts the download + install right away in the
     // installed app (the panel shows progress); portable / dev builds get the panel with the GitHub link.
     // "Cancel" hides it until the next launch; the "!" on the Updates button stays.
-    const updateNow = button("Update now", () => { open(); if (state?.supported) run(api.install); });
+    const macDownload = isMac && !state.supported;
+    const updateNow = button(macDownload ? "View GitHub releases" : "Update now", () => {
+      if (macDownload) { run(api.releases); return; }
+      open();
+      if (state?.supported) run(api.install);
+    });
     updateNow.className = "aim-update-primary";
     toast.append(text, updateNow, button("Cancel", () => { dismissed = true; toast?.remove(); toast = null; }));
     lobby.appendChild(toast);

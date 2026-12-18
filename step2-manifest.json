@@ -1,0 +1,40 @@
+{
+  "project": "unkwsr/open-aim",
+  "targetPlatform": "darwin (macOS arm64 & x64)",
+  "step": 2,
+  "totalSteps": 3,
+  "stepId": "input-pointerlock-fullscreen-and-webgl2",
+  "requiresStep1": true,
+  "standaloneFallbackSupported": true,
+  "title": "Step 2: macOS Pointer Lock Shim, Esc-Safe Fullscreen, High-Polling Mouse/Trackpad Guard & Apple Silicon WebGL2/Metal + Retina DPR Tuning",
+  "roadmap": {
+    "step1": "Completed: Core runtime, ~/Library/Application Support paths & backups (.DS_Store safe), RiotUserSettings.ini macOS import bridge, .exe updater guard, native macOS menu & lifecycle.",
+    "step2": "Current: Pointer Lock unadjustedMovement fallback shim & lock-warp spike filter, simpleFullScreen Esc-key guard, stuck-key focus recovery, trackpad inertia guard, Apple Silicon ANGLE/Metal flags & Retina DPR smart cap, and macOS in-lobby tuning panel.",
+    "step3": "Next: electron-builder macOS targets (dmg + zip for arm64 & x64), V8/Worker entitlements.mac.plist, .icns icon pipeline, ad-hoc signing / Gatekeeper helper, and GitHub Actions workflow."
+  },
+  "filesAdded": [
+    "app/platform/step2-index.cjs",
+    "app/platform/macos-gpu-flags.cjs",
+    "app/platform/macos-window-fullscreen.cjs",
+    "app/platform/macos-input-webgl-shim.js",
+    "app/platform/macos-settings-panel.js",
+    "scripts/macos/apply-step2.mjs",
+    "scripts/macos/verify-step2.mjs",
+    "apply-step2.sh",
+    "STEP2_CLI_INSTRUCTIONS.md",
+    "step2-manifest.json"
+  ],
+  "filesPatchedByScript": [
+    "app/platform/index.cjs (wires Step 2 into Step 1 bootstrap if present)",
+    "app/main.js (ensures early pre-ready GPU flags & window hooks run)",
+    "app/preload.js (unifies openVaimMac bridge + early main-world webFrame shim injection)",
+    "app/smooth-scroll.js (if present: avoids double-smoothing macOS trackpad momentum scroll)",
+    "app/studio/view3d.js & app/studio/detailed-map.js (if present: high-performance WebGLRenderer hint)"
+  ],
+  "commands": {
+    "dryRun": "node scripts/macos/apply-step2.mjs --dry-run",
+    "apply": "node scripts/macos/apply-step2.mjs",
+    "verify": "node scripts/macos/verify-step2.mjs",
+    "rollback": "node scripts/macos/apply-step2.mjs --rollback"
+  }
+}

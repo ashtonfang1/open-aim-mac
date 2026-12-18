@@ -15,7 +15,11 @@ const { createUpdater } = require("../app/release-updates");
 const patch = require("../app/patch-update");
 
 const root = path.resolve(__dirname, "..");
-const electronExe = path.join(root, "app/node_modules/electron/dist/electron.exe");
+const electronExe = process.platform === "win32"
+  ? path.join(root, "app/node_modules/electron/dist/electron.exe")
+  : process.platform === "darwin"
+    ? path.join(root, "app/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron")
+    : path.join(root, "app/node_modules/electron/dist/electron");
 const electronVersion = require("../app/node_modules/electron/package.json").version;
 const sha = b => crypto.createHash("sha256").update(b).digest("hex");
 

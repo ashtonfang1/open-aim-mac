@@ -1,0 +1,36 @@
+{
+  "project": "unkwsr/open-aim",
+  "targetPlatform": "darwin (macOS arm64 & x64)",
+  "step": 1,
+  "totalSteps": 3,
+  "stepId": "core-runtime-and-filesystem",
+  "title": "Step 1: Core macOS Runtime, Darwin Paths/Backups, VALORANT INI Import Bridge, Updater Guard & Menu Lifecycle",
+  "roadmap": {
+    "step1": "Core runtime, ~/Library/Application Support paths & backups (.DS_Store safe), RiotUserSettings.ini macOS import bridge, .exe updater guard, native macOS menu (Cmd+C/Cmd+V/Cmd+Q) & lifecycle.",
+    "step2": "Input & rendering: Pointer Lock unadjustedMovement fallback shim, macOS fullscreen Esc-key guard (simpleFullScreen), high-polling coalesced mouse tuning, Apple Silicon WebGL2/Metal & Retina DPR cap.",
+    "step3": "Packaging & CI: electron-builder macOS targets (dmg + zip for arm64 & x64), V8/Worker entitlements.mac.plist, .icns generator, ad-hoc signing / quarantine helper, and GitHub Actions workflow."
+  },
+  "filesAdded": [
+    "app/platform/index.cjs",
+    "app/platform/macos-paths.cjs",
+    "app/platform/macos-lifecycle.cjs",
+    "app/platform/macos-valorant-import.cjs",
+    "app/platform/macos-updater-guard.cjs",
+    "scripts/macos/apply-step1.mjs",
+    "scripts/macos/verify-step1.mjs",
+    "apply-step1.sh",
+    "STEP1_CLI_INSTRUCTIONS.md",
+    "step1-manifest.json"
+  ],
+  "filesPatchedByScript": [
+    "app/main.js",
+    "app/backups.js",
+    "app/preload.js (if present and needs IPC bridge hooks)"
+  ],
+  "commands": {
+    "dryRun": "node scripts/macos/apply-step1.mjs --dry-run",
+    "apply": "node scripts/macos/apply-step1.mjs",
+    "verify": "node scripts/macos/verify-step1.mjs",
+    "rollback": "node scripts/macos/apply-step1.mjs --rollback"
+  }
+}

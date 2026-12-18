@@ -3,6 +3,18 @@
   if (window.__aimValorantImporter || !window.__aimDesktop?.valorant) return;
   const api = window.__aimDesktop.valorant, converter = window.aimValorantImport;
   const HIDE = "aim-valorant-import-hide-startup-v1", SHOWN = "aim-valorant-import-shown", UNDO = "aim-valorant-import-undo-v1";
+  const IS_MAC = /Mac|Darwin/i.test((typeof navigator !== "undefined" && (navigator.platform || navigator.userAgent)) || "");
+  const FIND_SETTINGS_STEPS = (IS_MAC ? [
+    "<li>Close VALORANT on the PC where its latest settings are saved.</li>",
+    "<li>On that PC, paste <code>%LOCALAPPDATA%&#92;VALORANT&#92;Saved&#92;Config</code> in File Explorer's address bar. This folder is separate from the game installation (usually <code>C:&#92;Riot Games&#92;VALORANT</code>).</li>",
+    "<li>Open the account folder whose files changed last, copy <code>Windows&#92;RiotUserSettings.ini</code> (mouse, crosshair and general settings) to this Mac (for example Downloads), and optionally <code>WindowsClient&#92;GameUserSettings.ini</code> and <code>BackupKeybinds.json</code>.</li>",
+    "<li>Use Add files below, or the macOS panel's Add VALORANT .ini button, to choose the file. The panel stages it in <code>~/Library/Application Support/VALORANT/Saved/Config/MacImport/Windows</code>.</li>"
+  ] : [
+    "<li>Close VALORANT so its latest settings are saved.</li>",
+    "<li>In File Explorer, paste <code>%LOCALAPPDATA%&#92;VALORANT&#92;Saved&#92;Config</code> in the address bar. This folder is separate from the game installation (usually <code>C:&#92;Riot Games&#92;VALORANT</code>).</li>",
+    "<li>Open the account folder whose files changed when you last saved settings. Look in <code>Windows</code> for <code>RiotUserSettings.ini</code> (mouse, crosshair and general settings).</li>",
+    "<li>Look in the same account's <code>WindowsClient</code> folder for <code>GameUserSettings.ini</code> (display) and optionally <code>BackupKeybinds.json</code> (saved key overrides). Folder layouts can vary.</li>"
+  ]).join("");
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let shade = null;
   let startupDone = localStorage.getItem(HIDE) === "1" || !!sessionStorage.getItem(SHOWN);
@@ -14,10 +26,7 @@
       <header class="es-tool-head"><div><h2 id="valorant-import-title">Import VALORANT settings</h2><p>Choose your files, review the changes, then apply.</p></div><button type="button" class="es-tool-x" aria-label="Close">×</button></header>
       <div class="es-tool-body">
         <details open><summary>Where to find your settings</summary><ol>
-          <li>Close VALORANT so its latest settings are saved.</li>
-          <li>In File Explorer, paste <code>%LOCALAPPDATA%\VALORANT\Saved\Config</code> in the address bar. This folder is separate from the game installation (usually <code>C:\Riot Games\VALORANT</code>).</li>
-          <li>Open the account folder whose files changed when you last saved settings. Look in <code>Windows</code> for <code>RiotUserSettings.ini</code> (mouse, crosshair and general settings).</li>
-          <li>Look in the same account's <code>WindowsClient</code> folder for <code>GameUserSettings.ini</code> (display) and optionally <code>BackupKeybinds.json</code> (saved key overrides). Folder layouts can vary.</li>
+          ${FIND_SETTINGS_STEPS}
           <li>Add the files in separate selections or drops if they are in different folders. Review the combined list before applying. Use files from one account only.</li>
         </ol><p>Files stay on this computer. VALORANT files are never changed. Settings without a trainer equivalent are skipped.</p></details>
         <div class="valorant-import-drop" tabindex="0" role="button" aria-label="Choose or drop VALORANT settings files">Drop settings files here, or click to choose</div>

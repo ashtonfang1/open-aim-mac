@@ -1,3 +1,18 @@
+/* [open-aim-macos-step1] */
+let __macPaths;
+try {
+  __macPaths = require('./platform/macos-paths.cjs');
+  __macPaths.ensureEnvFallbacks();
+} catch (_) {
+  // Test harnesses can load this file outside app/; keep the metadata filter working there too.
+  __macPaths = {
+    ensureEnvFallbacks() {},
+    filterValidDirectoryEntries: (entries) => (Array.isArray(entries) ? entries : []).filter((entry) => {
+      const name = typeof entry === 'string' ? entry : (entry && entry.name);
+      return Boolean(name) && name !== '.DS_Store' && name !== '.localized' && !name.startsWith('._');
+    })
+  };
+}
 // Backups of the player's data: training history, personal bests, settings and
 // studio scenes. The game keeps them in Chromium storage inside the app's data
 // folder, so a backup is a copy of those storage folders.
@@ -24,7 +39,7 @@ const userData = () => app.getPath("userData");
 
 function sizeOf(dir) {
   let total = 0;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of __macPaths.filterValidDirectoryEntries(fs.readdirSync(dir, { withFileTypes: true }))) {
     const p = path.join(dir, entry.name);
     total += entry.isDirectory() ? sizeOf(p) : fs.statSync(p).size;
   }
@@ -53,7 +68,7 @@ function copyInto(from, reason) {
 
 function list() {
   if (!fs.existsSync(root())) return [];
-  return fs.readdirSync(root(), { withFileTypes: true })
+  return __macPaths.filterValidDirectoryEntries(fs.readdirSync(root(), { withFileTypes: true }))
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(root(), e.name, "Local Storage")))
     .map((e) => {
       const dir = path.join(root(), e.name);

@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 const { createUpdater, parseRelease, newer, installerArguments } = require('../app/release-updates');
 const { releaseSource } = require('../app/update-release-source.cjs');
 const payload = Buffer.from('a test installer, never executed');
+// Update-manager tests cover the Windows installer flow on every host OS.
+const parseWindows = (data, current, source) => parseRelease(data, current, source, { platform: 'win32' });
 function release(tag = 'v1.2.0') {
   return { tag_name: tag, draft: false, prerelease: false, assets: [{ name: 'AimTrainer-Setup.exe', state: 'uploaded', size: payload.length,
     digest: 'sha256:' + crypto.createHash('sha256').update(payload).digest('hex'),
@@ -29,18 +31,18 @@ function fixture(t, overrides = {}) {
 test('stable versions and official uploaded installer with SHA-256 only', () => {
   assert(newer('v1.10.0', '1.9.9')); assert(!newer('v1.1.1', '1.1.1')); assert(!newer('v1.0.0', '1.1.1'));
   assert(!newer('v2.0.0-beta', '1.1.1')); assert(!newer('main', '1.1.1'));
-  assert.equal(parseRelease(release('v1.1.1'), '1.1.1'), null);
-  for (const field of ['prerelease', 'draft']) assert.equal(parseRelease({ ...release(), [field]: true }, '1.1.1'), null);
+  assert.equal(parseWindows(release('v1.1.1'), '1.1.1'), null);
+  for (const field of ['prerelease', 'draft']) assert.equal(parseWindows({ ...release(), [field]: true }, '1.1.1'), null);
   for (const change of [{ digest: null }, { size: 0 }, { browser_download_url: 'https://example.com/setup.exe' }]) {
-    const r = release(); Object.assign(r.assets[0], change); assert.throws(() => parseRelease(r, '1.1.1'), /verified Windows installer/);
+    const r = release(); Object.assign(r.assets[0], change); assert.throws(() => parseWindows(r, '1.1.1'), /verified Windows installer/);
   }
 });
 test('a configured fork accepts its release assets and rejects upstream URLs', () => {
   const source = releaseSource('yamixdev/open-aim');
   const r = release();
-  assert.throws(() => parseRelease(r, '1.1.1', source), /verified Windows installer/);
+  assert.throws(() => parseWindows(r, '1.1.1', source), /verified Windows installer/);
   r.assets[0].browser_download_url = source.assets + 'v1.2.0/AimTrainer-Setup.exe';
-  assert.equal(parseRelease(r, '1.1.1', source).url, r.assets[0].browser_download_url);
+  assert.equal(parseWindows(r, '1.1.1', source).url, r.assets[0].browser_download_url);
   assert.throws(() => releaseSource('yamixdev/..'), /Invalid openVaim release repository/);
 });
 // update-prompt-v1: no remind / skip any more. Old saved snooze / skip prefs must not hide the update.
@@ -150,11 +152,11 @@ test('openVaim installer and install folder names', t => {
     r.assets = names.map(name => ({ ...base, name, browser_download_url: base.browser_download_url.replace('AimTrainer-Setup.exe', name) }));
     return r;
   };
-  assert.match(parseRelease(named(['openVaim-Setup.exe']), '1.3.0').url, /openVaim-Setup\.exe$/);
-  assert.match(parseRelease(named(['AimTrainer-Setup.exe']), '1.3.0').url, /AimTrainer-Setup\.exe$/);
-  assert.match(parseRelease(named(['AimTrainer-Setup.exe', 'openVaim-Setup.exe']), '1.3.0').url, /openVaim-Setup\.exe$/);
-  assert.throws(() => parseRelease(named(['Other-Setup.exe']), '1.3.0'), /no verified Windows installer/);
-  assert.equal(parseRelease(named(['openVaim-Setup.exe'], 'v1.3.0'), '1.4.0'), null, 'an older release is never offered');
+  assert.match(parseWindows(named(['openVaim-Setup.exe']), '1.3.0').url, /openVaim-Setup\.exe$/);
+  assert.match(parseWindows(named(['AimTrainer-Setup.exe']), '1.3.0').url, /AimTrainer-Setup\.exe$/);
+  assert.match(parseWindows(named(['AimTrainer-Setup.exe', 'openVaim-Setup.exe']), '1.3.0').url, /openVaim-Setup\.exe$/);
+  assert.throws(() => parseWindows(named(['Other-Setup.exe']), '1.3.0'), /no verified Windows installer/);
+  assert.equal(parseWindows(named(['openVaim-Setup.exe'], 'v1.3.0'), '1.4.0'), null, 'an older release is never offered');
   const f = fixture(t);
   fs.rmSync(path.join(f.target, 'AimTrainer.exe')); fs.writeFileSync(path.join(f.target, 'openVaim.exe'), 'new app');
   assert.equal(f.updater.selectDirectory(f.target).directory, f.target);

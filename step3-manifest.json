@@ -1,0 +1,51 @@
+{
+  "project": "unkwsr/open-aim",
+  "targetPlatform": "darwin (macOS arm64 & x64)",
+  "step": 3,
+  "totalSteps": 3,
+  "stepId": "packaging-signing-entitlements-and-ci",
+  "requiresStep1": true,
+  "requiresStep2": true,
+  "standaloneFallbackSupported": true,
+  "title": "Step 3: electron-builder macOS Packaging (arm64/x64 DMG + ZIP), Hardened Runtime V8/Worker Entitlements, .icns Pipeline, Ad-Hoc/Notarization Signing, Gatekeeper Helper & GitHub Actions CI",
+  "roadmap": {
+    "step1": "Completed: Core runtime, ~/Library/Application Support paths & backups (.DS_Store safe), RiotUserSettings.ini macOS import bridge, .exe updater guard, native macOS menu & lifecycle.",
+    "step2": "Completed: Pointer Lock unadjustedMovement fallback shim & lock-warp spike filter, simpleFullScreen Esc-key guard, stuck-key focus recovery, trackpad inertia guard, Apple Silicon ANGLE/Metal flags & Retina DPR smart cap, and macOS lobby tuning drawer.",
+    "step3": "Current (Final): electron-builder macOS config & build orchestrator (build:mac, arm64, x64, universal, dir), V8/Wasm/Worker entitlements.mac.plist, Finder .app packaged runtime normalizer, .icns icon generator + 1024x1024 PNG icon, deep ad-hoc signing + optional Apple notarization hook, Gatekeeper unquarantine helper, full 3-step verifier, and GitHub Actions workflow."
+  },
+  "filesAdded": [
+    "app/build/macos/entitlements.mac.plist",
+    "app/build/macos/entitlements.mac.inherit.plist",
+    "app/build/macos/after-sign.cjs",
+    "app/build/macos/icon.png",
+    "app/platform/macos-packaged-runtime.cjs",
+    "app/scripts/build-mac.mjs",
+    "scripts/macos/generate-mac-icon.mjs",
+    "scripts/macos/install-or-unquarantine-mac.command",
+    "scripts/macos/apply-step3.mjs",
+    "scripts/macos/verify-step3.mjs",
+    "scripts/macos/verify-all-macos.mjs",
+    ".github/workflows/build-macos.yml",
+    "apply-step3.sh",
+    "STEP3_CLI_INSTRUCTIONS.md",
+    "step3-manifest.json"
+  ],
+  "filesPatchedByScript": [
+    "app/package.json (adds build:mac* & verify:mac scripts, merges build.mac & build.dmg & asarUnpack non-destructively)",
+    "app/electron-builder.json (if present instead of package.json#build)",
+    "app/platform/index.cjs (wires macos-packaged-runtime.cjs into bootstrap)",
+    "app/main.js (ensures packaged .app Finder cwd/PATH & resource normalization runs early)"
+  ],
+  "commands": {
+    "dryRun": "node scripts/macos/apply-step3.mjs --dry-run",
+    "apply": "node scripts/macos/apply-step3.mjs",
+    "verifyStep3": "node scripts/macos/verify-step3.mjs",
+    "verifyAllSteps": "node scripts/macos/verify-all-macos.mjs",
+    "buildMacHostArch": "cd app && npm run build:mac",
+    "buildMacArm64": "cd app && npm run build:mac:arm64",
+    "buildMacX64": "cd app && npm run build:mac:x64",
+    "buildMacAllArchs": "cd app && npm run build:mac:all",
+    "buildMacUnpackedDir": "cd app && npm run build:mac:dir",
+    "rollback": "node scripts/macos/apply-step3.mjs --rollback"
+  }
+}

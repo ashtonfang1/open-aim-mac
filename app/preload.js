@@ -52,7 +52,8 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
   },
   fullscreen: () => ipcRenderer.send("aim:fullscreen"),
   // native-round-v1 (native-round.js / native-round-ui.js): rounds in the native engine.
-  native: {
+  // Windows only: aimval-engine.exe does not exist on macOS, so macOS plays rounds in WebGL.
+  ...(process.platform === "win32" ? { native: {
     state: () => ipcRenderer.invoke("aim:native:state"),
     warm: () => ipcRenderer.invoke("aim:native:warm"),
     load: (doc, brief, storage) => ipcRenderer.invoke("aim:native:load", doc, brief, storage),
@@ -72,7 +73,7 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
       ipcRenderer.on("aim:native:event", listener);
       return () => ipcRenderer.removeListener("aim:native:event", listener);
     },
-  },
+  } } : {}),
   // exit-button-v1 (exit-button.js): close the app (main.js checks it comes from the trainer window).
   quit: () => ipcRenderer.send("aim:app:quit"),
   // Backups panel (lobby-bar.js); see backups.js.
@@ -195,3 +196,49 @@ webFrame.executeJavaScript(`(() => {
     pointerLock() {},
   };
 })()`);
+
+/* [open-aim-macos-step2] */
+try {
+  const __electron = require('electron');
+  const __cb = __electron.contextBridge;
+  const __ipc = __electron.ipcRenderer;
+  const __wf = __electron.webFrame;
+
+  if (process.platform === 'darwin' && __ipc) {
+    // 1. Inject main-world Pointer Lock, Retina DPR & WebGL2/Metal shim BEFORE page scripts run.
+    const __payload = __ipc.sendSync('openvaim:macos-get-renderer-shims');
+    if (__payload && __payload.ok && __wf && typeof __wf.executeJavaScript === 'function') {
+      if (__payload.shimCode) {
+        __wf.executeJavaScript(__payload.shimCode).catch(() => {});
+      }
+      if (__payload.panelCode) {
+        const __injectPanel = () => {
+          __wf.executeJavaScript(__payload.panelCode).catch(() => {});
+        };
+        if (typeof window !== 'undefined' && window.document && window.document.readyState !== 'loading') {
+          __injectPanel();
+        } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('DOMContentLoaded', __injectPanel, { once: true });
+        }
+      }
+    }
+
+    // 2. Expose unified Step 1 + Step 2 macOS bridge on window.openVaimMac.
+    const __macApi = {
+      platform: 'darwin',
+      arch: process.arch,
+      pickValorantIni: () => __ipc.invoke('openvaim:macos-pick-valorant-ini'),
+      toggleFullScreen: () => __ipc.invoke('openvaim:macos-toggle-fullscreen'),
+      setFullScreen: (flag) => __ipc.invoke('openvaim:macos-set-fullscreen', Boolean(flag)),
+      getFullscreenState: () => __ipc.invoke('openvaim:macos-get-fullscreen-state'),
+      setFullscreenMode: (mode) => __ipc.invoke('openvaim:macos-set-fullscreen-mode', mode),
+      getDisplayInfo: () => __ipc.invoke('openvaim:macos-get-display-info')
+    };
+
+    if (__cb && typeof __cb.exposeInMainWorld === 'function') {
+      __cb.exposeInMainWorld('openVaimMac', __macApi);
+    } else if (typeof window !== 'undefined') {
+      window.openVaimMac = __macApi;
+    }
+  }
+} catch (_) {}

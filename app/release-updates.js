@@ -21,16 +21,56 @@ function newer(candidate, current) {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return false;
 }
-function parseRelease(data, current, source = releaseSource()) {
+function validReleaseAsset(asset, prefix) {
+  return Boolean(asset) && asset.browser_download_url?.startsWith(prefix) &&
+    Number.isSafeInteger(asset.size) && asset.size > 0 && asset.size <= MAX_INSTALLER &&
+    /^sha256:[a-f0-9]{64}$/i.test(asset.digest || "");
+}
+
+// macOS release builds publish openVaim-<version>-mac-<arch>.dmg / .zip. The app cannot install them in place
+// yet, but update checks should still find them and point the player at the right download.
+function pickMacReleaseAsset(assets, prefix, arch) {
+  const uploaded = (assets || []).filter(a => a && a.state === "uploaded");
+  const tokens = arch === "arm64" ? ["arm64", "aarch64"] : ["x64", "x86_64", "intel"];
+  const isMac = a => /(?:^|[-_.])(mac|macos|darwin|osx)(?:[-_.]|$)/i.test(a.name || "");
+  const kind = a => /\.dmg$/i.test(a.name || "") ? "dmg" : (/\.zip$/i.test(a.name || "") ? "zip" : null);
+  const matches = (a, wantArch) => {
+    const name = String(a.name || "").toLowerCase();
+    return isMac(a) && kind(a) && (wantArch === "universal"
+      ? name.includes("universal")
+      : (wantArch === "arch" ? tokens.some(t => name.includes(t)) : name.includes("universal")));
+  };
+  const ordered = [
+    uploaded.find(a => matches(a, "arch") && kind(a) === "dmg"),
+    uploaded.find(a => matches(a, "arch") && kind(a) === "zip"),
+    uploaded.find(a => matches(a, "universal") && kind(a) === "dmg"),
+    uploaded.find(a => matches(a, "universal") && kind(a) === "zip")
+  ];
+  return ordered.find(a => validReleaseAsset(a, prefix)) || null;
+}
+
+function parseRelease(data, current, source = releaseSource(), target = {}) {
   if (data.draft || data.prerelease || !newer(data.tag_name, current)) return null;
+  const prefix = source.assets;
+  const platform = target.platform || process.platform;
+  const arch = target.arch || process.arch;
+  const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : data.tag_name;
+  const notes = typeof data.body === "string" ? data.body.slice(0, 8000) : "";
+
+  if (platform === "darwin") {
+    const asset = pickMacReleaseAsset(data.assets, prefix, arch);
+    if (!asset) {
+      throw new Error(`This release has no verified macOS ${arch} download yet. Try again later or download it from GitHub.`);
+    }
+    return { version: data.tag_name.replace(/^v/, ""), url: asset.browser_download_url,
+      size: asset.size, sha256: asset.digest.slice(7).toLowerCase(), manifest: null, name, notes };
+  }
+
   // openVaim rename (12 Nov 2026): new releases ship openVaim-Setup.exe; AimTrainer-Setup.exe is still accepted
   // (1.3.0's updater only knows that name, so the first openVaim release uploads both).
   const uploaded = name => data.assets?.find(a => a.name === name && a.state === "uploaded");
   const asset = uploaded(INSTALLER_NAMES[0]) || uploaded(INSTALLER_NAMES[1]);
-  const prefix = source.assets;
-  if (!asset || !asset.browser_download_url?.startsWith(prefix) ||
-      !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > MAX_INSTALLER ||
-      !/^sha256:[a-f0-9]{64}$/i.test(asset.digest || "")) {
+  if (!validReleaseAsset(asset, prefix)) {
     throw new Error("This release has no verified Windows installer yet. Try again later or download it from GitHub.");
   }
   // patch-updater-v1: optional; without it (or if it cannot be used) the full installer is downloaded.
@@ -39,9 +79,7 @@ function parseRelease(data, current, source = releaseSource()) {
     m.size <= 64 * 1024 * 1024 && /^sha256:[a-f0-9]{64}$/i.test(m.digest || "")
     ? { url: m.browser_download_url, size: m.size, sha256: m.digest.slice(7).toLowerCase() } : null;
   return { version: data.tag_name.replace(/^v/, ""), url: asset.browser_download_url,
-    size: asset.size, sha256: asset.digest.slice(7).toLowerCase(), manifest,
-    name: typeof data.name === "string" && data.name.trim() ? data.name.trim() : data.tag_name,
-    notes: typeof data.body === "string" ? data.body.slice(0, 8000) : "" };
+    size: asset.size, sha256: asset.digest.slice(7).toLowerCase(), manifest, name, notes };
 }
 
 // update-stall-v1: no total time limit on downloads (slow connections took >10 min for the installer and got

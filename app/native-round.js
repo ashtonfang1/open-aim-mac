@@ -199,7 +199,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
     // install-check-v1: an installed game without the engine exe = a broken install. The loading screen only says
     // "Preparation failed", so a Windows message box says what happened (once per session).
     if (!available()) {
-      if (!PACKAGED) throw new Error("native engine not built");
+      if (!PACKAGED || process.platform !== "win32") throw new Error("native engine is only available on Windows");
       const msg = `aimval-engine.exe is missing from\n${path.dirname(EXE)}\n\nThe install is incomplete. Please run openVaim-Setup.exe again (your settings and scores are kept). If it happens again, tell us on Discord or GitHub.`;
       if (!missingShown) {
         missingShown = true;

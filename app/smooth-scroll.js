@@ -1,3 +1,13 @@
+/* [open-aim-macos-step2] */
+(function () {
+  if (typeof window === 'undefined' || !/Mac|Darwin/i.test((navigator && (navigator.platform || navigator.userAgent)) || '')) return;
+  window.addEventListener('wheel', function (e) {
+    if (e.deltaMode === 0 && (Math.abs(e.deltaX) > 0 || !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 40)) {
+      window.__openVaimMacTrackpadActiveUntil = Date.now() + 240;
+    }
+  }, { capture: true, passive: true });
+})();
+
 // Smooth mouse-wheel scrolling for the lobby and menus. Each wheel notch eases the list
 // toward its new position over about 150 ms instead of jumping 100 px in one frame.
 // Left to the browser: touchpads (already smooth), Ctrl+wheel (zoom), Shift/sideways wheel,
@@ -37,6 +47,8 @@
   }
   addEventListener("wheel", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.shiftKey || document.pointerLockElement) return;
+    // macOS trackpad momentum events are already smooth; let them scroll natively.
+    if (window.__openVaimMacTrackpadActiveUntil && Date.now() < window.__openVaimMacTrackpadActiveUntil) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     // Mouse wheels report whole notches (about 100 px); touchpads report small steps.
     const dy = e.deltaMode === 1 ? e.deltaY * LINE : e.deltaMode === 2 ? e.deltaY * innerHeight * PAGE : e.deltaY;
