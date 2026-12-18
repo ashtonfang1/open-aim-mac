@@ -75,6 +75,8 @@ Windows 10/11, any GPU with WebGL 2. Updates only pull what changed, your stuff 
 
 This fork adds a macOS port for Apple Silicon and Intel. It runs from source and builds `.dmg` and `.zip` bundles.
 
+You need [Node.js](https://nodejs.org) 22 or newer and Git. Run it from source:
+
 ```bash
 git clone https://github.com/ashtonfang1/open-aim-mac.git
 cd open-aim-mac/app
@@ -82,14 +84,17 @@ npm install
 npm start
 ```
 
-Build a universal macOS app:
+`npm start` opens the game in a window. From source, player data stays in `test-data/`. The installed app keeps data in `~/Library/Application Support/AimTrainer` and backups in `~/Library/Application Support/AimTrainer-Backups`.
+
+Build a macOS app:
 
 ```bash
 cd app
-npm run build:mac:universal
+npm run build:mac              # this Mac's chip (arm64 or x64)
+npm run build:mac:universal    # Apple Silicon and Intel in one app
 ```
 
-The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details.
+The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab and download the artifact from the run page. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details.
 
 ## What's new in 1.5
 

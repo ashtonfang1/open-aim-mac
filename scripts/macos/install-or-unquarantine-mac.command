@@ -20,8 +20,12 @@ if [[ -z "$TARGET_APP" ]]; then
     "$HOME/Applications/openVaim.app"
     "$SCRIPT_DIR/openVaim.app"
     "$SCRIPT_DIR/mac-arm64/openVaim.app"
+    "$SCRIPT_DIR/mac-x64/openVaim.app"
+    "$SCRIPT_DIR/mac-universal/openVaim.app"
     "$SCRIPT_DIR/mac/openVaim.app"
     "$SCRIPT_DIR/../../app/dist/mac-arm64/openVaim.app"
+    "$SCRIPT_DIR/../../app/dist/mac-x64/openVaim.app"
+    "$SCRIPT_DIR/../../app/dist/mac-universal/openVaim.app"
     "$SCRIPT_DIR/../../app/dist/mac/openVaim.app"
   )
   for c in "${CANDIDATES[@]}"; do
