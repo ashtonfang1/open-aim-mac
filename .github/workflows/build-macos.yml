@@ -102,11 +102,11 @@ jobs:
           case "$ARCH_MODE" in
             universal) DIR=mac-universal ;;
             arm64) DIR=mac-arm64 ;;
-            x64) DIR=mac-x64 ;;
-            *) if [ "$RUNNER_ARCH" = "ARM64" ]; then DIR=mac-arm64; else DIR=mac-x64; fi ;;
+            x64) DIR=mac ;;
+            *) if [ "$RUNNER_ARCH" = "ARM64" ]; then DIR=mac-arm64; else DIR=mac; fi ;;
           esac
           case "$DIR:$RUNNER_ARCH" in
-            mac-arm64:ARM64|mac-x64:X64|mac-universal:*) ;;
+            mac-arm64:ARM64|mac:X64|mac-universal:*) ;;
             *) echo "Skipping launch smoke test: $DIR app on a $RUNNER_ARCH runner."; exit 0 ;;
           esac
           APP_BIN="app/dist/$DIR/openVaim.app/Contents/MacOS/openVaim"
