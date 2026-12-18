@@ -222,7 +222,7 @@ function testBuilderConfigMergerAndPackageJson() {
   const wfPath = path.join(REPO_ROOT, '.github', 'workflows', 'build-macos.yml');
   assert.equal(fs.existsSync(wfPath), true, 'Expected .github/workflows/build-macos.yml');
   const wfText = fs.readFileSync(wfPath, 'utf8');
-  assert.ok(wfText.includes('runs-on: macos-15'));
+  assert.ok(wfText.includes("runs-on: ${{ inputs.runner || 'macos-15' }}"), 'macOS workflow must default to the macos-15 runner');
   assert.ok(wfText.includes('lfs: true'));
   assert.ok(wfText.includes('gh release create "$TAG_NAME"'), 'macOS workflow must create the release when it does not exist');
   assert.ok(!wfText.includes('gh release upload "$TAG_NAME" "${ASSETS[@]}" --clobber || echo'), 'macOS workflow must not silently swallow release upload failures');
