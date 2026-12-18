@@ -1,6 +1,6 @@
+'use strict';
 /* [open-aim-macos-step3] */
 const macPackaged = require('./macos-packaged-runtime.cjs');
-'use strict';
 
 /**
  * Step 1 Entrypoint: open-aim macOS Core Runtime Bootstrap.

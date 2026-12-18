@@ -53,6 +53,7 @@
 ## Contents
 
 - [Download](#download)
+- [macOS](#macos)
 - [What's new in 1.5](#whats-new-in-15)
 - [Scenarios](#scenarios)
 - [Lobby and playlists](#lobby-and-playlists)
@@ -69,6 +70,26 @@ Grab **[openVaim-Setup.exe](https://github.com/unkwsr/open-aim/releases/latest/d
 Same sens, same crosshair, same binds.
 
 Windows 10/11, any GPU with WebGL 2. Updates only pull what changed, your stuff stays.
+
+## macOS
+
+This fork adds a macOS port for Apple Silicon and Intel. It runs from source and builds `.dmg` and `.zip` bundles.
+
+```bash
+git clone https://github.com/ashtonfang1/open-aim-mac.git
+cd open-aim-mac/app
+npm install
+npm start
+```
+
+Build a universal macOS app:
+
+```bash
+cd app
+npm run build:mac:universal
+```
+
+The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details.
 
 ## What's new in 1.5
 
@@ -178,8 +199,8 @@ Need [Node.js](https://nodejs.org) 20+ and the game files in `base/` and `app/si
 (see [docs/game-files.md](docs/game-files.md)).
 
 ```bash
-git clone https://github.com/unkwsr/open-aim.git
-cd open-aim/app
+git clone https://github.com/ashtonfang1/open-aim-mac.git
+cd open-aim-mac/app
 npm install
 npm start
 ```
