@@ -10,13 +10,6 @@
   Inspired by <a href="https://aimpro.world">AimPro</a>.
 </p>
 
-<details open>
-<summary><b>Read this in other languages</b></summary>
-<p align="center">
-  <b>English</b> | <a href="docs/readme/README.zh-CN.md">简体中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt-BR.md">Português</a>
-</p>
-</details>
-
 <p align="center">
   <a href="https://discord.gg/W2RWG392Rm"><img src="https://img.shields.io/badge/Discord-chat%20with%20us-5865F2?logo=discord&logoColor=white" alt="Discord" height="28"></a>
   <a href="https://ko-fi.com/openvaim"><img src="https://img.shields.io/badge/Ko--fi-support%20us-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi" height="28"></a>
@@ -33,8 +26,6 @@
   <a href="#install-on-mac"><b>Install on Mac</b></a>
   &nbsp;•&nbsp;
   <a href="#creator">Make a scenario</a>
-  &nbsp;•&nbsp;
-  <a href="https://github.com/unkwsr/open-aim">Upstream openVaim</a>
   &nbsp;•&nbsp;
   <a href="#run-from-source">Run from source</a>
 </p>
@@ -74,27 +65,9 @@ Paste this command in Terminal on your Mac. It downloads openVaim, builds `openV
 curl -fsSL https://raw.githubusercontent.com/ashtonfang1/open-aim-mac/main/scripts/macos/install-openvaim-mac.command | bash
 ```
 
-You need [Node.js](https://nodejs.org) 22 or newer and Git. Run it from source:
+The installed app keeps your data in `~/Library/Application Support/AimTrainer` and backups in `~/Library/Application Support/AimTrainer-Backups`.
 
-```bash
-git clone https://github.com/ashtonfang1/open-aim-mac.git
-cd open-aim-mac/app
-npm install
-npm start
-```
-
-`npm start` opens the game in a window. From source, player data stays in `test-data/`. The installed app keeps data in `~/Library/Application Support/AimTrainer` and backups in `~/Library/Application Support/AimTrainer-Backups`.
-
-### Build a macOS app
-
-```bash
-cd app
-npm run build:mac              # this Mac's chip (arm64 or x64)
-npm run build:mac:all          # Apple Silicon and Intel, one app per chip
-npm run build:mac:universal    # one app for both chips (needs more time and disk space)
-```
-
-The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab and download the artifact from the run page. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details.
+To play or build from source, see [Run from source](#run-from-source).
 
 ## What's new in 1.5
 
@@ -200,8 +173,7 @@ with their own sounds, finishers and knife inspects.
 
 ## Run from source
 
-Need [Node.js](https://nodejs.org) 22+ and the game files in `base/` and `app/site/`
-(see [docs/game-files.md](docs/game-files.md)).
+To run or build from source instead, you need [Node.js](https://nodejs.org) 22 or newer and Git, plus the game files in `base/` and `app/site/` (see [docs/game-files.md](docs/game-files.md)).
 
 ```bash
 git clone https://github.com/ashtonfang1/open-aim-mac.git
@@ -210,8 +182,18 @@ npm install
 npm start
 ```
 
-`npm run build:mac` makes a macOS app. More in [docs/architecture.md](docs/architecture.md)
-and [docs/scenario-format.md](docs/scenario-format.md).
+`npm start` opens the game in a window. From source, player data stays in `test-data/`.
+
+Build a macOS app:
+
+```bash
+cd app
+npm run build:mac              # this Mac's chip (arm64 or x64)
+npm run build:mac:all          # Apple Silicon and Intel, one app per chip
+npm run build:mac:universal    # one app for both chips (needs more time and disk space)
+```
+
+The build writes `.dmg` and `.zip` files to `app/dist/`. You can also run the **Build openVaim macOS** workflow from the Actions tab and download the artifact from the run page. The app is ad-hoc signed; if Gatekeeper blocks it, run `scripts/macos/install-or-unquarantine-mac.command`. See [STEP3_CLI_INSTRUCTIONS.md](STEP3_CLI_INSTRUCTIONS.md) for packaging details. More in [docs/architecture.md](docs/architecture.md) and [docs/scenario-format.md](docs/scenario-format.md).
 
 Port 8000 taken? Start it with `--port=8001`.
 
